@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Environment variables & secrets
+.env
+
+# Vite build output & cache
+dist/
+dist-ssr/
+.vite/
+.cache/
+
+
+
+
+.challenges.js
+.content.js
+.test.js
+.movies.txt
