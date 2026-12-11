@@ -12,15 +12,22 @@ form.addEventListener('submit', function(e) {
 });
 
 // Bring all function calls together
-async function main(input) {
+async function main(userQuestion) {
   try {
-    reply.innerHTML = "Thinking..."
-    const embedding = await createEmbedding(input);
+    reply.innerHTML = `
+      <p><strong>You:</strong> ${userQuestion}</p>
+      <p><strong>ReelRecs:</strong> Thinking...</p>
+    `;
+
+    const embedding = await createEmbedding(userQuestion);
     const match = await findNearestMatch(embedding);
-    await getChatCompletion(match, input);
+    await getChatCompletion(match, userQuestion);
   } catch (error) {
-     console.error('Error in main function.', error.message);
-     reply.innerHTML = "Sorry, something went wrong. Please try again.";
+    console.error("Error in main function.", error.message);
+    reply.innerHTML = `
+      <p><strong>You:</strong> ${userQuestion}</p>
+      <p>Sorry, something went wrong. Please try again.</p>
+    `;
   }
 }
 
@@ -35,12 +42,17 @@ async function createEmbedding(input) {
 
 // Query Supabase and return a semantically matching text chunk
 async function findNearestMatch(embedding) {
-  const { data, error } = await supabase.rpc('match_movies', {
+  const { data, error } = await supabase.rpc("match_movies", {
     query_embedding: embedding,
     match_threshold: 0.50,
-    match_count: 4
+    match_count: 4,
   });
-  const match = data.map(obj => obj.content).join('\n');
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const match = (data || []).map((obj) => obj.content).join("\n");
   return match;
 }
 
@@ -64,5 +76,8 @@ async function getChatCompletion(text, query) {
     temperature: 0.65,
     frequency_penalty: 0.5
   });
-  reply.innerHTML = choices[0].message.content;
+  reply.innerHTML = `
+    <p><strong>You:</strong> ${query}</p>
+    <p><strong>ReelRecs:</strong> ${choices[0].message.content}</p>
+  `;
 }
